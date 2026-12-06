@@ -2,6 +2,18 @@ import { NextResponse } from 'next/server';
 
 const COOKIE_NAME = process.env.AUTH_COOKIE_NAME || 'expense_tracker_session';
 
+const PROTECTED_PREFIXES = [
+  '/dashboard',
+  '/admin',
+  '/transactions',
+  '/accounts',
+  '/budgets',
+  '/recurring',
+  '/analytics',
+  '/categories',
+  '/settings',
+];
+
 // This only checks whether a session cookie is present, to redirect obvious
 // cases early (nicer UX, fewer flashes of protected UI). It does NOT verify
 // the JWT — the frontend has no business holding that secret. Real
@@ -10,7 +22,7 @@ export function proxy(request) {
   const hasSession = request.cookies.has(COOKIE_NAME);
   const { pathname } = request.nextUrl;
 
-  const isProtected = pathname.startsWith('/dashboard') || pathname.startsWith('/admin');
+  const isProtected = PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix));
   const isAuthPage = ['/login', '/register'].includes(pathname);
 
   if (isProtected && !hasSession) {
@@ -27,5 +39,17 @@ export function proxy(request) {
 }
 
 export const config = {
-  matcher: ['/dashboard/:path*', '/admin/:path*', '/login', '/register'],
+  matcher: [
+    '/dashboard/:path*',
+    '/admin/:path*',
+    '/transactions/:path*',
+    '/accounts/:path*',
+    '/budgets/:path*',
+    '/recurring/:path*',
+    '/analytics/:path*',
+    '/categories/:path*',
+    '/settings/:path*',
+    '/login',
+    '/register',
+  ],
 };

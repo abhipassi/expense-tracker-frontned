@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useLogin } from '@/hooks/useAuth';
 import { loginSchema } from '@/validations/authSchemas';
+import { FieldError } from '@/components/common/FieldError';
 
 function LoginForm() {
   const router = useRouter();
@@ -40,14 +41,14 @@ function LoginForm() {
     <Card>
       <CardHeader>
         <CardTitle>Log in</CardTitle>
-        <CardDescription>Welcome back — enter your details to continue.</CardDescription>
+        <CardDescription>Enter your details to continue.</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
             <Input id="email" type="email" autoComplete="email" {...register('email')} />
-            {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
+            {errors.email && <FieldError>{errors.email.message}</FieldError>}
           </div>
           <div className="space-y-2">
             <div className="flex items-center justify-between">
@@ -57,9 +58,9 @@ function LoginForm() {
               </Link>
             </div>
             <Input id="password" type="password" autoComplete="current-password" {...register('password')} />
-            {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
+            {errors.password && <FieldError>{errors.password.message}</FieldError>}
           </div>
-          {serverError && <p className="text-sm text-destructive">{serverError}</p>}
+          {serverError && <FieldError>{serverError}</FieldError>}
           <Button type="submit" className="w-full" disabled={isSubmitting}>
             {isSubmitting ? 'Logging in…' : 'Log in'}
           </Button>

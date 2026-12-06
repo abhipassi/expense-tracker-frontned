@@ -3,10 +3,10 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCurrentUser } from '@/hooks/useAuth';
-import { UserShell } from '@/components/layouts/UserShell';
+import { AppShell } from '@/components/layouts/AppShell';
 import { Skeleton } from '@/components/ui/skeleton';
 
-export default function DashboardLayout({ children }) {
+export default function AuthenticatedLayout({ children }) {
   const router = useRouter();
   const { data: user, isLoading, isError } = useCurrentUser();
 
@@ -24,5 +24,5 @@ export default function DashboardLayout({ children }) {
     );
   }
 
-  return <UserShell user={user}>{children}</UserShell>;
+  return <AppShell user={user}>{children}</AppShell>;
 }

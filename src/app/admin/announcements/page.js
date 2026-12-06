@@ -12,11 +12,13 @@ import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { QueryErrorState } from '@/components/common/QueryErrorState';
 import { useAdminAnnouncements, useCreateAnnouncement, usePublishAnnouncement } from '@/hooks/useAdmin';
+import { FieldError } from '@/components/common/FieldError';
 
 export default function AdminAnnouncementsPage() {
   const [open, setOpen] = useState(false);
-  const { data: announcements = [], isLoading } = useAdminAnnouncements();
+  const { data: announcements = [], isLoading, isError, refetch } = useAdminAnnouncements();
   const createAnnouncement = useCreateAnnouncement();
   const publishAnnouncement = usePublishAnnouncement();
 
@@ -43,9 +45,9 @@ export default function AdminAnnouncementsPage() {
   };
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">Announcements</h1>
+    <div className="space-y-4 p-4 md:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-lg font-semibold">Announcements</h1>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger render={<Button className="gap-2" />}>
             <Plus className="h-4 w-4" /> New
@@ -58,12 +60,12 @@ export default function AdminAnnouncementsPage() {
               <div className="space-y-2">
                 <Label htmlFor="title">Title</Label>
                 <Input id="title" {...register('title', { required: true })} />
-                {errors.title && <p className="text-sm text-destructive">Title is required</p>}
+                {errors.title && <FieldError>Title is required</FieldError>}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="body">Body</Label>
                 <Textarea id="body" rows={4} {...register('body', { required: true })} />
-                {errors.body && <p className="text-sm text-destructive">Body is required</p>}
+                {errors.body && <FieldError>Body is required</FieldError>}
               </div>
               <DialogFooter>
                 <Button type="submit" className="w-full" disabled={isSubmitting}>
@@ -75,10 +77,16 @@ export default function AdminAnnouncementsPage() {
         </Dialog>
       </div>
 
-      {isLoading ? (
+      {isError ? (
+        <QueryErrorState message="We couldn't load announcements." onRetry={refetch} />
+      ) : isLoading ? (
         <Skeleton className="h-40 w-full" />
+      ) : announcements.length === 0 ? (
+        <div className="rounded-lg border py-16 text-center">
+          <p className="text-sm text-muted-foreground">No announcements yet.</p>
+        </div>
       ) : (
-        <div className="divide-y rounded-md border">
+        <div className="divide-y rounded-lg border">
           {announcements.map((a) => (
             <div key={a._id} className="flex items-center justify-between px-4 py-3">
               <div>

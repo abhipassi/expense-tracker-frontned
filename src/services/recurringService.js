@@ -10,6 +10,11 @@ export async function createRecurring(payload) {
   return data.data.recurring;
 }
 
+export async function updateRecurring({ id, ...payload }) {
+  const { data } = await api.patch(`/recurring-transactions/${id}`, payload);
+  return data.data.recurring;
+}
+
 export async function pauseRecurring(id) {
   await api.post(`/recurring-transactions/${id}/pause`);
 }

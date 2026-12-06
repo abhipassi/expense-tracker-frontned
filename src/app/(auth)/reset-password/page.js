@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useResetPassword } from '@/hooks/useAuth';
 import { resetPasswordSchema } from '@/validations/authSchemas';
+import { FieldError } from '@/components/common/FieldError';
 
 function ResetPasswordForm() {
   const router = useRouter();
@@ -50,9 +51,9 @@ function ResetPasswordForm() {
           <div className="space-y-2">
             <Label htmlFor="password">New password</Label>
             <Input id="password" type="password" autoComplete="new-password" {...register('password')} />
-            {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
+            {errors.password && <FieldError>{errors.password.message}</FieldError>}
           </div>
-          {serverError && <p className="text-sm text-destructive">{serverError}</p>}
+          {serverError && <FieldError>{serverError}</FieldError>}
           <Button type="submit" className="w-full" disabled={isSubmitting}>
             {isSubmitting ? 'Saving…' : 'Save new password'}
           </Button>

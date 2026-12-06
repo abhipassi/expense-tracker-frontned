@@ -11,13 +11,16 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { QueryErrorState } from '@/components/common/QueryErrorState';
 import { useCategories } from '@/hooks/useCategories';
 import { useCreateGlobalCategory } from '@/hooks/useAdmin';
+import { CategoryIconView } from '@/lib/categoryIcons';
+import { FieldError } from '@/components/common/FieldError';
 
 export default function AdminCategoriesPage() {
   const [type, setType] = useState('expense');
   const [open, setOpen] = useState(false);
-  const { data: categories = [], isLoading } = useCategories(type);
+  const { data: categories = [], isLoading, isError, refetch } = useCategories(type);
   const createGlobalCategory = useCreateGlobalCategory();
 
   const { control, register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm({
@@ -36,9 +39,9 @@ export default function AdminCategoriesPage() {
   };
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">Global categories</h1>
+    <div className="space-y-4 p-4 md:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-lg font-semibold">Global categories</h1>
         <div className="flex items-center gap-2">
           <Tabs value={type} onValueChange={setType}>
             <TabsList>
@@ -74,7 +77,7 @@ export default function AdminCategoriesPage() {
                 <div className="space-y-2">
                   <Label htmlFor="name">Name</Label>
                   <Input id="name" {...register('name', { required: true })} />
-                  {errors.name && <p className="text-sm text-destructive">Name is required</p>}
+                  {errors.name && <FieldError>Name is required</FieldError>}
                 </div>
                 <DialogFooter>
                   <Button type="submit" className="w-full" disabled={isSubmitting}>
@@ -87,15 +90,24 @@ export default function AdminCategoriesPage() {
         </div>
       </div>
 
-      {isLoading ? (
+      {isError ? (
+        <QueryErrorState message="We couldn't load categories." onRetry={refetch} />
+      ) : isLoading ? (
         <Skeleton className="h-64 w-full" />
       ) : (
-        <div className="divide-y rounded-md border">
-          {categories.filter((c) => c.isGlobal).map((category) => (
-            <div key={category._id} className="px-4 py-3 text-sm">
-              {category.name}
-            </div>
-          ))}
+        <div className="divide-y rounded-lg border">
+          {categories.filter((c) => c.isGlobal).length === 0 ? (
+            <p className="px-4 py-8 text-center text-sm text-muted-foreground">No global {type} categories yet.</p>
+          ) : (
+            categories
+              .filter((c) => c.isGlobal)
+              .map((category) => (
+                <div key={category._id} className="flex items-center gap-2 px-4 py-3 text-sm">
+                  <CategoryIconView icon={category.icon} color={category.color} className="h-4 w-4 shrink-0" />
+                  {category.name}
+                </div>
+              ))
+          )}
         </div>
       )}
     </div>

@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   listCategories,
   createCategory,
+  updateCategory,
   archiveCategory,
   setCategoryVisibility,
   listCategoryItems,
@@ -17,6 +18,11 @@ export function useCategories(type) {
 export function useCreateCategory() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: createCategory, onSuccess: () => qc.invalidateQueries({ queryKey: ['categories'] }) });
+}
+
+export function useUpdateCategory() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: updateCategory, onSuccess: () => qc.invalidateQueries({ queryKey: ['categories'] }) });
 }
 
 export function useArchiveCategory() {

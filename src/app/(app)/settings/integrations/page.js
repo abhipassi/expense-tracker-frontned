@@ -14,6 +14,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Skeleton } from '@/components/ui/skeleton';
 import { useIntegrationTokens, useCreateToken, useRevokeToken } from '@/hooks/useIntegrations';
 import { API_URL } from '@/constants/config';
+import { FieldError } from '@/components/common/FieldError';
 
 export default function IntegrationsPage() {
   const { data: tokens = [], isLoading } = useIntegrationTokens();
@@ -51,9 +52,9 @@ export default function IntegrationsPage() {
   };
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Apple Shortcuts</h1>
+    <div className="space-y-4 p-4 md:p-6">
+      <div className="max-w-prose">
+        <h1 className="text-lg font-semibold">Apple Shortcuts</h1>
         <p className="text-sm text-muted-foreground">
           Log an expense by double- or triple-tapping the back of your iPhone — no app, no Apple
           Developer account needed.
@@ -61,64 +62,66 @@ export default function IntegrationsPage() {
       </div>
 
       <Card>
-        <CardHeader className="flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-base">Tokens</CardTitle>
-            <CardDescription>Each device/Shortcut should use its own token.</CardDescription>
-          </div>
-          <Dialog
-            open={open}
-            onOpenChange={(v) => {
-              setOpen(v);
-              if (!v) setNewRawToken(null);
-            }}
-          >
-            <DialogTrigger render={<Button size="sm" className="gap-2" />}>
-              <Plus className="h-4 w-4" /> New token
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-sm">
-              {newRawToken ? (
-                <>
-                  <DialogHeader>
-                    <DialogTitle>Copy your token now</DialogTitle>
-                  </DialogHeader>
-                  <p className="text-sm text-muted-foreground">
-                    This is shown only once. Paste it into the Shortcut&apos;s Authorization header as{' '}
-                    <code>Bearer &lt;token&gt;</code>.
-                  </p>
-                  <div className="flex items-center gap-2 rounded-md border bg-muted p-2">
-                    <code className="flex-1 overflow-x-auto text-xs">{newRawToken}</code>
-                    <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" onClick={copyToken} aria-label="Copy token">
-                      {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                    </Button>
-                  </div>
-                  <DialogFooter>
-                    <Button className="w-full" onClick={() => setOpen(false)}>
-                      Done
-                    </Button>
-                  </DialogFooter>
-                </>
-              ) : (
-                <>
-                  <DialogHeader>
-                    <DialogTitle>Name this token</DialogTitle>
-                  </DialogHeader>
-                  <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="name">Name</Label>
-                      <Input id="name" placeholder="My iPhone" {...register('name', { required: true })} />
-                      {errors.name && <p className="text-sm text-destructive">Name is required</p>}
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-base">Tokens</CardTitle>
+              <CardDescription>Each device/Shortcut should use its own token.</CardDescription>
+            </div>
+            <Dialog
+              open={open}
+              onOpenChange={(v) => {
+                setOpen(v);
+                if (!v) setNewRawToken(null);
+              }}
+            >
+              <DialogTrigger render={<Button size="sm" className="gap-2" />}>
+                <Plus className="h-4 w-4" /> New token
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-sm">
+                {newRawToken ? (
+                  <>
+                    <DialogHeader>
+                      <DialogTitle>Copy your token now</DialogTitle>
+                    </DialogHeader>
+                    <p className="text-sm text-muted-foreground">
+                      This is shown only once. Paste it into the Shortcut&apos;s Authorization header as{' '}
+                      <code>Bearer &lt;token&gt;</code>.
+                    </p>
+                    <div className="flex items-center gap-2 rounded-md border bg-muted p-2">
+                      <code className="flex-1 overflow-x-auto text-xs">{newRawToken}</code>
+                      <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" onClick={copyToken} aria-label="Copy token">
+                        {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                      </Button>
                     </div>
                     <DialogFooter>
-                      <Button type="submit" className="w-full" disabled={isSubmitting}>
-                        Generate token
+                      <Button className="w-full" onClick={() => setOpen(false)}>
+                        Done
                       </Button>
                     </DialogFooter>
-                  </form>
-                </>
-              )}
-            </DialogContent>
-          </Dialog>
+                  </>
+                ) : (
+                  <>
+                    <DialogHeader>
+                      <DialogTitle>Name this token</DialogTitle>
+                    </DialogHeader>
+                    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="name">Name</Label>
+                        <Input id="name" placeholder="My iPhone" {...register('name', { required: true })} />
+                        {errors.name && <FieldError>Name is required</FieldError>}
+                      </div>
+                      <DialogFooter>
+                        <Button type="submit" className="w-full" disabled={isSubmitting}>
+                          Generate token
+                        </Button>
+                      </DialogFooter>
+                    </form>
+                  </>
+                )}
+              </DialogContent>
+            </Dialog>
+          </div>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -175,7 +178,7 @@ export default function IntegrationsPage() {
             An importable Shortcut link can&apos;t be generated here — build it with these exact steps instead.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-3 text-sm">
+        <CardContent className="max-w-prose space-y-3 text-sm">
           <ol className="list-decimal space-y-2 pl-5">
             <li>
               Open the <strong>Shortcuts</strong> app → create a new Shortcut, name it &quot;Log Expense&quot;.
@@ -216,12 +219,13 @@ export default function IntegrationsPage() {
             <li>Add <strong>Show Notification</strong> to confirm success only after this request returns.</li>
           </ol>
 
-          <div className="rounded-md border bg-muted/50 p-3">
+          <div className="border-t pt-3">
             <p className="mb-1 font-medium">Back Tap setup</p>
             <p className="text-muted-foreground">
-              Settings → Accessibility → Touch → Back Tap → Double Tap (or Triple Tap) → select &quot;Log
-              Expense&quot;. Back Tap is handled entirely by iOS Settings — this app has no way to detect it
-              directly, and the Shortcut itself requires internet connectivity to reach this API.
+              Settings → Accessibility → Touch → Back Tap → Double Tap (or Triple Tap) → select
+              &quot;Log Expense&quot;. Back Tap is handled entirely by iOS Settings — this app has
+              no way to detect it directly, and the Shortcut itself requires internet connectivity
+              to reach this API.
             </p>
           </div>
         </CardContent>

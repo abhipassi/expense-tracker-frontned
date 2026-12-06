@@ -9,10 +9,11 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { QueryErrorState } from '@/components/common/QueryErrorState';
 import { useAdminSettings, useUpdateAdminSettings } from '@/hooks/useAdmin';
 
 export default function AdminSettingsPage() {
-  const { data: settings, isLoading } = useAdminSettings();
+  const { data: settings, isLoading, isError, refetch } = useAdminSettings();
   const updateSettings = useUpdateAdminSettings();
   const { register, handleSubmit, reset, watch, setValue, formState: { isSubmitting } } = useForm();
 
@@ -29,17 +30,25 @@ export default function AdminSettingsPage() {
     }
   };
 
+  if (isError) {
+    return (
+      <div className="p-4 md:p-6">
+        <QueryErrorState message="We couldn't load system settings." onRetry={refetch} />
+      </div>
+    );
+  }
+
   if (isLoading || !settings) {
     return (
-      <div className="p-6">
+      <div className="p-4 md:p-6">
         <Skeleton className="h-64 w-full max-w-md" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 p-6">
-      <h1 className="text-2xl font-semibold tracking-tight">System settings</h1>
+    <div className="space-y-4 p-4 md:p-6">
+      <h1 className="text-lg font-semibold">System settings</h1>
       <Card className="max-w-md">
         <CardHeader>
           <CardTitle className="text-base">General</CardTitle>

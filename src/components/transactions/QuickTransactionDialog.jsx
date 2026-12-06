@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
@@ -22,21 +22,39 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useCategories, useCategoryItems, useCreateCategoryItem } from '@/hooks/useCategories';
-import { useCreateTransaction } from '@/hooks/useTransactions';
+import { useCreateTransaction, useUpdateTransaction } from '@/hooks/useTransactions';
 import { useCurrentUser } from '@/hooks/useAuth';
 import { quickTransactionSchema } from '@/validations/transactionSchemas';
+import { getCategoryIcon } from '@/lib/categoryIcons';
 import { toMinor } from '@/lib/money';
 import { queueTransaction } from '@/lib/offlineQueue';
+import { FieldError } from '@/components/common/FieldError';
 
 const CUSTOM_ITEM_VALUE = '__custom__';
 
-export function QuickTransactionDialog({ trigger }) {
-  const [open, setOpen] = useState(false);
+const BLANK_DEFAULTS = {
+  type: 'expense',
+  saveCustomItem: true,
+  accountId: '',
+  toAccountId: '',
+  categoryId: '',
+  itemId: '',
+  customItemName: '',
+  notes: '',
+};
+
+export function QuickTransactionDialog({ trigger, transaction, open: openProp, onOpenChange }) {
+  const isEditing = !!transaction;
+  const [openState, setOpenState] = useState(false);
+  const open = openProp !== undefined ? openProp : openState;
+  const setOpen = onOpenChange || setOpenState;
   const [showCustomItem, setShowCustomItem] = useState(false);
+  const suppressClear = useRef(false);
 
   const { data: accounts = [] } = useAccounts();
   const { data: user } = useCurrentUser();
   const createTransaction = useCreateTransaction();
+  const updateTransaction = useUpdateTransaction();
   const createCategoryItem = useCreateCategoryItem();
 
   const {
@@ -49,16 +67,7 @@ export function QuickTransactionDialog({ trigger }) {
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(quickTransactionSchema),
-    defaultValues: {
-      type: 'expense',
-      saveCustomItem: true,
-      accountId: '',
-      toAccountId: '',
-      categoryId: '',
-      itemId: '',
-      customItemName: '',
-      notes: '',
-    },
+    defaultValues: BLANK_DEFAULTS,
   });
 
   const type = watch('type');
@@ -67,15 +76,42 @@ export function QuickTransactionDialog({ trigger }) {
   const { data: itemGroups } = useCategoryItems(categoryId);
 
   useEffect(() => {
+    if (suppressClear.current) return;
     setValue('categoryId', '');
     setValue('itemId', '');
     setShowCustomItem(false);
   }, [type, setValue]);
 
   useEffect(() => {
+    if (suppressClear.current) return;
     setValue('itemId', '');
     setShowCustomItem(false);
   }, [categoryId, setValue]);
+
+  useEffect(() => {
+    if (!open) return;
+    if (isEditing) {
+      suppressClear.current = true;
+      reset({
+        type: transaction.type,
+        saveCustomItem: true,
+        amount: transaction.amountMinor / 100,
+        accountId: transaction.accountId || '',
+        toAccountId: transaction.toAccountId || '',
+        categoryId: transaction.categoryId || '',
+        itemId: transaction.itemId || '',
+        customItemName: '',
+        notes: transaction.notes || '',
+      });
+      setShowCustomItem(false);
+      setTimeout(() => {
+        suppressClear.current = false;
+      }, 0);
+    } else {
+      reset(BLANK_DEFAULTS);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, isEditing, transaction?._id]);
 
   const onSubmit = async (values, keepOpen = false) => {
     try {
@@ -101,6 +137,13 @@ export function QuickTransactionDialog({ trigger }) {
         itemId: values.type !== 'transfer' ? itemId || undefined : undefined,
         notes: notes || undefined,
       };
+
+      if (isEditing) {
+        await updateTransaction.mutateAsync({ id: transaction._id, ...payload });
+        toast.success('Transaction updated');
+        setOpen(false);
+        return;
+      }
 
       try {
         await createTransaction.mutateAsync(payload);
@@ -133,18 +176,18 @@ export function QuickTransactionDialog({ trigger }) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={trigger || <Button size="lg" className="gap-2" />}>
-        {trigger ? (
-          trigger.props.children
-        ) : (
-          <>
-            <Plus className="h-4 w-4" /> Add transaction
-          </>
-        )}
-      </DialogTrigger>
+      {!(isEditing && !trigger) && (
+        <DialogTrigger render={trigger || <Button size="lg" className="gap-2" />}>
+          {trigger?.props?.children ?? (
+            <>
+              <Plus className="h-4 w-4" /> Add transaction
+            </>
+          )}
+        </DialogTrigger>
+      )}
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Add transaction</DialogTitle>
+          <DialogTitle>{isEditing ? 'Edit transaction' : 'Add transaction'}</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit((v) => onSubmit(v, false))} className="space-y-4">
@@ -165,7 +208,7 @@ export function QuickTransactionDialog({ trigger }) {
           <div className="space-y-2">
             <Label htmlFor="amount">Amount</Label>
             <Input id="amount" type="number" step="0.01" inputMode="decimal" className="text-2xl h-14" {...register('amount')} />
-            {errors.amount && <p className="text-sm text-destructive">{errors.amount.message}</p>}
+            {errors.amount && <FieldError>{errors.amount.message}</FieldError>}
           </div>
 
           {type !== 'transfer' && (
@@ -178,19 +221,42 @@ export function QuickTransactionDialog({ trigger }) {
                   render={({ field }) => (
                     <Select value={field.value} onValueChange={field.onChange}>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select a category" />
+                        <SelectValue placeholder="Select a category">
+                          {(v) => {
+                            // Base UI's SelectValue only falls back to `placeholder`
+                            // when `children` isn't a function — passing a render
+                            // function (needed here for the icon) bypasses that
+                            // fallback entirely, so the empty case must be handled
+                            // explicitly or the trigger renders blank.
+                            const selected = categories.find((c) => c._id === v);
+                            if (!selected) return 'Select a category';
+                            const Icon = getCategoryIcon(selected.icon);
+                            return (
+                              <span className="flex items-center gap-2">
+                                <Icon className="h-3.5 w-3.5" style={{ color: selected.color }} aria-hidden="true" />
+                                {selected.name}
+                              </span>
+                            );
+                          }}
+                        </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
-                        {categories.map((c) => (
-                          <SelectItem key={c._id} value={c._id}>
-                            {c.name}
-                          </SelectItem>
-                        ))}
+                        {categories.map((c) => {
+                          const Icon = getCategoryIcon(c.icon);
+                          return (
+                            <SelectItem key={c._id} value={c._id}>
+                              <span className="flex items-center gap-2">
+                                <Icon className="h-3.5 w-3.5" style={{ color: c.color }} aria-hidden="true" />
+                                {c.name}
+                              </span>
+                            </SelectItem>
+                          );
+                        })}
                       </SelectContent>
                     </Select>
                   )}
                 />
-                {errors.categoryId && <p className="text-sm text-destructive">{errors.categoryId.message}</p>}
+                {errors.categoryId && <FieldError>{errors.categoryId.message}</FieldError>}
               </div>
 
               {categoryId && (
@@ -213,7 +279,9 @@ export function QuickTransactionDialog({ trigger }) {
                         }}
                       >
                         <SelectTrigger>
-                          <SelectValue placeholder="Select an item (optional)" />
+                          <SelectValue placeholder="Select an item (optional)">
+                            {(v) => uniqueItems.find((i) => i._id === v)?.name || 'Select an item (optional)'}
+                          </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
                           {uniqueItems.map((item) => (
@@ -257,7 +325,9 @@ export function QuickTransactionDialog({ trigger }) {
               render={({ field }) => (
                 <Select value={field.value} onValueChange={field.onChange}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select an account" />
+                    <SelectValue placeholder="Select an account">
+                      {(v) => accounts.find((a) => a._id === v)?.name || 'Select an account'}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {accounts.map((a) => (
@@ -269,7 +339,7 @@ export function QuickTransactionDialog({ trigger }) {
                 </Select>
               )}
             />
-            {errors.accountId && <p className="text-sm text-destructive">{errors.accountId.message}</p>}
+            {errors.accountId && <FieldError>{errors.accountId.message}</FieldError>}
           </div>
 
           {type === 'transfer' && (
@@ -281,7 +351,9 @@ export function QuickTransactionDialog({ trigger }) {
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={field.onChange}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Select destination account" />
+                      <SelectValue placeholder="Select destination account">
+                        {(v) => accounts.find((a) => a._id === v)?.name || 'Select destination account'}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       {accounts.map((a) => (
@@ -293,7 +365,7 @@ export function QuickTransactionDialog({ trigger }) {
                   </Select>
                 )}
               />
-              {errors.toAccountId && <p className="text-sm text-destructive">{errors.toAccountId.message}</p>}
+              {errors.toAccountId && <FieldError>{errors.toAccountId.message}</FieldError>}
             </div>
           )}
 
@@ -306,17 +378,19 @@ export function QuickTransactionDialog({ trigger }) {
 
           <DialogFooter className="flex-col gap-2 sm:flex-col">
             <Button type="submit" className="w-full" disabled={isSubmitting}>
-              Save
+              {isEditing ? 'Save changes' : 'Save'}
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              disabled={isSubmitting}
-              onClick={handleSubmit((v) => onSubmit(v, true))}
-            >
-              Save and add another
-            </Button>
+            {!isEditing && (
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                disabled={isSubmitting}
+                onClick={handleSubmit((v) => onSubmit(v, true))}
+              >
+                Save and add another
+              </Button>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>

@@ -10,6 +10,11 @@ export async function createCategory(payload) {
   return data.data.category;
 }
 
+export async function updateCategory({ id, ...payload }) {
+  const { data } = await api.patch(`/categories/${id}`, payload);
+  return data.data.category;
+}
+
 export async function archiveCategory(id) {
   await api.delete(`/categories/${id}`);
 }

@@ -59,8 +59,8 @@ export default function InstallPage() {
   const { pendingCount, isSyncing, syncNow } = useOfflineSync(user?._id);
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Install &amp; offline</h1>
+    <div className="space-y-4 p-4 md:p-6">
+      <h1 className="text-lg font-semibold">Install &amp; offline</h1>
 
       <Card>
         <CardHeader>

@@ -1,4 +1,4 @@
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import { MotionConfig } from "motion/react";
 import "./globals.css";
 import { QueryProvider } from "@/providers/QueryProvider";
@@ -11,8 +11,18 @@ const geistSans = Geist({
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
+const geistMono = JetBrains_Mono({
   variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+// Transit/signage-register grotesk for the landing page's own display voice
+// (boarding-pass / ticket visual world — see .impeccable/surfaces/src-app-page-js.md).
+// Loaded globally so the CSS var is always available, but only the landing
+// page opts into it via the `font-display` utility; every other page keeps
+// Geist Sans untouched in this pass.
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-display",
   subsets: ["latin"],
 });
 
@@ -35,7 +45,7 @@ export const metadata = {
 };
 
 export const viewport = {
-  themeColor: "#171717",
+  themeColor: "#f7f8fa",
   width: "device-width",
   initialScale: 1,
 };
@@ -44,7 +54,7 @@ export default function RootLayout({ children }) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">

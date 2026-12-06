@@ -18,11 +18,12 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { QueryErrorState } from '@/components/common/QueryErrorState';
 import { useAdminUsers, useSetUserStatus } from '@/hooks/useAdmin';
 
 export default function AdminUsersPage() {
   const [search, setSearch] = useState('');
-  const { data, isLoading } = useAdminUsers({ search: search || undefined, limit: 50 });
+  const { data, isLoading, isError, refetch } = useAdminUsers({ search: search || undefined, limit: 50 });
   const setUserStatus = useSetUserStatus();
 
   const handleToggle = async (user) => {
@@ -36,16 +37,22 @@ export default function AdminUsersPage() {
   };
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">Users</h1>
+    <div className="space-y-4 p-4 md:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-lg font-semibold">Users</h1>
         <Input placeholder="Search by email" value={search} onChange={(e) => setSearch(e.target.value)} className="w-64" />
       </div>
 
-      {isLoading ? (
+      {isError ? (
+        <QueryErrorState message="We couldn't load users." onRetry={refetch} />
+      ) : isLoading ? (
         <Skeleton className="h-64 w-full" />
+      ) : !data?.users.length ? (
+        <div className="rounded-lg border py-16 text-center">
+          <p className="text-sm text-muted-foreground">{search ? 'No users match your search.' : 'No users yet.'}</p>
+        </div>
       ) : (
-        <div className="overflow-x-auto rounded-md border">
+        <div className="overflow-x-auto rounded-lg border">
           <Table>
             <TableHeader>
               <TableRow>
@@ -67,8 +74,10 @@ export default function AdminUsersPage() {
                       {user.status}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">{new Date(user.createdAt).toLocaleDateString()}</TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
+                  <TableCell className="font-mono text-sm text-muted-foreground">
+                    {new Date(user.createdAt).toLocaleDateString()}
+                  </TableCell>
+                  <TableCell className="font-mono text-sm text-muted-foreground">
                     {user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleDateString() : 'never'}
                   </TableCell>
                   <TableCell>

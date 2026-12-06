@@ -43,11 +43,15 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  nativeButton,
   ...props
 }) {
   return (
     <ButtonPrimitive
       data-slot="button"
+      // A custom `render` usually swaps in a non-<button> element (e.g. next/link);
+      // Base UI's `nativeButton` must be false then, or it warns on every render.
+      nativeButton={nativeButton ?? !props.render}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     />

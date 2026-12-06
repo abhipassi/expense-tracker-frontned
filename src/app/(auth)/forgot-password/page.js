@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useForgotPassword } from '@/hooks/useAuth';
 import { forgotPasswordSchema } from '@/validations/authSchemas';
+import { FieldError } from '@/components/common/FieldError';
 
 export default function ForgotPasswordPage() {
   const forgotPassword = useForgotPassword();
@@ -42,7 +43,7 @@ export default function ForgotPasswordPage() {
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input id="email" type="email" autoComplete="email" {...register('email')} />
-              {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
+              {errors.email && <FieldError>{errors.email.message}</FieldError>}
             </div>
             <Button type="submit" className="w-full" disabled={isSubmitting}>
               {isSubmitting ? 'Sending…' : 'Send reset link'}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { listRecurring, createRecurring, pauseRecurring, resumeRecurring, cancelRecurring } from '@/services/recurringService';
+import { listRecurring, createRecurring, updateRecurring, pauseRecurring, resumeRecurring, cancelRecurring } from '@/services/recurringService';
 
 export function useRecurring() {
   return useQuery({ queryKey: ['recurring'], queryFn: listRecurring });
@@ -15,6 +15,11 @@ function useInvalidate() {
 export function useCreateRecurring() {
   const invalidate = useInvalidate();
   return useMutation({ mutationFn: createRecurring, onSuccess: invalidate });
+}
+
+export function useUpdateRecurring() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: updateRecurring, onSuccess: invalidate });
 }
 
 export function usePauseRecurring() {
